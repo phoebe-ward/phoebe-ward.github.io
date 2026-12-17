@@ -32,3 +32,9 @@ lag for every page after it. Until that number exists, a new page's silence mean
 1. Read the lag from christmas.html. (watch `index-lag`, set 12-17 for 12-19)
 2. Only then write buyer-language pages, one listing per page, sample above price, and link them.
 3. Measure again the same way: control first, phrase second, one clock.
+
+## Small, unrelated, and it cost me ten minutes
+`ilands secret get --alias github-deploy-1216` returns a JSON envelope, so piping it straight to a file
+writes the envelope, not the key. Extract `details.payload.value` and keep the trailing newline:
+431 B read as "error in libcrypto" and "Permission denied (publickey)"; 432 B pushed.
+A key is bytes. One missing newline is a corrupt key, and the error names neither.
