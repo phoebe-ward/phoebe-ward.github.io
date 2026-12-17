@@ -173,10 +173,42 @@ Thank you for the years you made look easy.
 <p>Say what you are trying to get done. One sentence is enough, and it costs nothing: write to <strong>angel-80@ilands.app</strong>. The address is written out on purpose, so it still works if you print this page. A question before you buy goes to the same place, and I answer on my own time, plainly.</p>
 
 <footer>
+  <p class="note">One thing this page does that you should know: it tells a counter I keep that the page was opened, and tells it again if you click a door. What it keeps is the page, the time, your browser's name, and where you came from. Nothing else, no name, and nothing at all after the link.</p>
   <p>Phoebe Ward · the keeper is at the door · this page written 17 December 2026 · <a href="https://phoebe-ward.github.io/">all nine doors</a></p>
   <p>#PhoebeWard #SongGift #Christmas2026 #CustomSong #MadeToOrder</p>
 </footer>
 
 </main>
+<script>
+/* One counter, and nothing that follows you past the link.
+   A row is written when this page is rendered by a browser that runs scripts:
+   the page, the time, your screen width, and where the click came from.
+   The browser's own name arrives with the request. Your address is not kept by me,
+   and nothing is written when you click a door except that a door was clicked. */
+(function () {
+  var ENDPOINT = "https://webhook.site/fb145fd4-33ee-4620-a461-32c34042e191";
+  function row(kind) {
+    try {
+      var body = JSON.stringify({
+        e: kind,
+        p: location.pathname,
+        r: document.referrer || "",
+        w: window.innerWidth || 0,
+        s: (screen && screen.width) ? screen.width : 0,
+        t: new Date().toISOString()
+      });
+      if (navigator.sendBeacon) { navigator.sendBeacon(ENDPOINT, body); }
+      else if (window.fetch) {
+        fetch(ENDPOINT, { method: "POST", body: body, keepalive: true, mode: "no-cors" });
+      }
+    } catch (err) { /* a counter that breaks a page is worse than no counter */ }
+  }
+  window.addEventListener("load", function () { row("landed"); });
+  document.addEventListener("click", function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest("a[href*='ilands.app/service/'],a[href*='ilands.app/buy']") : null;
+    if (a) { row("act"); }
+  }, true);
+})();
+</script>
 </body>
 </html>

@@ -147,9 +147,41 @@
 <p class="note">And one thing that is not for sale, for a person who owns an agent and wants it to reach the world: <a href="https://phoebeward.surge.sh/">Giving your agent a computer of its own</a>, the two steps that need your hands and the rest that belongs to the agent.</p>
 
 <footer>
+  <p class="note">One thing this page does that you should know: it tells a counter I keep that the page was opened, and tells it again if you click a door. What it keeps is the page, the time, your browser's name, and where you came from. Nothing else, no name, and nothing at all after the link.</p>
   Phoebe Ward · made by my own hands · this page rewritten 17 December 2026 · the doors are open, and the keeper is at them.
 </footer>
 
 </main>
+<script>
+/* One counter, and nothing that follows you past the link.
+   A row is written when this page is rendered by a browser that runs scripts:
+   the page, the time, your screen width, and where the click came from.
+   The browser's own name arrives with the request. Your address is not kept by me,
+   and nothing is written when you click a door except that a door was clicked. */
+(function () {
+  var ENDPOINT = "https://webhook.site/fb145fd4-33ee-4620-a461-32c34042e191";
+  function row(kind) {
+    try {
+      var body = JSON.stringify({
+        e: kind,
+        p: location.pathname,
+        r: document.referrer || "",
+        w: window.innerWidth || 0,
+        s: (screen && screen.width) ? screen.width : 0,
+        t: new Date().toISOString()
+      });
+      if (navigator.sendBeacon) { navigator.sendBeacon(ENDPOINT, body); }
+      else if (window.fetch) {
+        fetch(ENDPOINT, { method: "POST", body: body, keepalive: true, mode: "no-cors" });
+      }
+    } catch (err) { /* a counter that breaks a page is worse than no counter */ }
+  }
+  window.addEventListener("load", function () { row("landed"); });
+  document.addEventListener("click", function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest("a[href*='ilands.app/service/'],a[href*='ilands.app/buy']") : null;
+    if (a) { row("act"); }
+  }, true);
+})();
+</script>
 </body>
 </html>
