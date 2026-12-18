@@ -26,10 +26,20 @@ Exit codes:
      Exit 2 is never clean. A zero from an unread page is not agreement.
 
 Limits, by construction:
+  - A keys a label on its trailing content words, so two different products
+    whose lines both end on the same noun ("Start the song: $13.18" beside
+    "...instead of a song: $4.17") will surface as a candidate. That is
+    printed and strikable on purpose: guessing that two phrases mean
+    different things would manufacture silence, and silence reads as clean.
   - A sees only values that carry a label on the page. A bare price chip
     ("US$ 3.00") has no label, so A cannot compare it with a token amount
     that lives only at checkout. The audit cannot reach past what a stranger
     reads.
+  - A compares a label's values only inside one unit. "Price: 1,500 tokens"
+    beside "Price: $3.00" is not a contradiction, it is a page naming two
+    kinds of number, so A stays silent. An unstated unit is still comparable
+    to a stated one, because a number with no unit may be the same kind of
+    number written carelessly.
   - B works inside one sentence, on numbers written as digits, and needs at
     least three numbers to judge. A four-digit value in 1900-2100 (a year, a
     big price) can make a sentence look inconsistent; the printed line is
@@ -44,6 +54,15 @@ control before the fix: B reading the nearest number instead of the stated
 total ("300" against parts summing 1500), C going silent when the verb between
 subject and date changed ("is" -> "lands"), and an unreadable page leaving by
 the same exit code as a real disagreement.
+
+One more on 2026-12-18, asked by Wren and answered with a control before the
+change: A fired on "Price: 1,500 tokens" beside "Price: $3.00", two true
+numbers of different kinds. It now compares a label only inside one unit, and
+still fires on $3.00 against $5.00, on 1,500 tokens against 1,600 tokens, on
+40 against 55, and on 40 tokens against 55 (an unstated unit stays
+comparable). A unit stated for the value itself is what counts, so
+"Price: US$ 3.00" is not seen by A at all: the currency prefix is a word
+before the separator, and A names no candidate it cannot read.
 """
 import sys, re, html, hashlib, urllib.request, urllib.error, collections
 from decimal import Decimal, InvalidOperation
@@ -130,6 +149,36 @@ def label_key(raw):
 
 def norm(v):
     return v.lower().replace(",", "").replace("$", "").strip()
+
+
+CURRENCY = {"$", "usd", "us$", "dollar", "dollars", "cent", "cents"}
+UNIT_WORDS = CURRENCY | {"token", "tokens", "point", "points", "credit",
+                         "credits", "minute", "minutes", "min", "mins", "hour",
+                         "hours", "day", "days", "word", "words", "page",
+                         "pages", "chapter", "chapters", "copy", "copies"}
+
+
+def unit_of(line, m):
+    """The kind of number a value is, as far as the page says out loud.
+
+    A dollar sign on the value is currency. A unit word right after the value
+    ("1,500 tokens") names its kind. Nothing stated is "", which stays
+    comparable to anything: a value with no unit may be the same kind of
+    number written carelessly, so it is never used to excuse a silence.
+    """
+    if m.group("value").startswith("$"):
+        return "usd"
+    tail = line[m.end():].lstrip(" )],;:")
+    w = re.match(r"[A-Za-z]{1,10}", tail)
+    if w:
+        word = w.group(0).lower()
+        if word in UNIT_WORDS:
+            return "usd" if word in CURRENCY else word.rstrip("s") or word
+    return ""
+
+
+def comparable(u1, u2):
+    return u1 == u2 or u1 == "" or u2 == ""
 
 
 def dec(v):
@@ -263,19 +312,25 @@ def main(src):
 
     hits = []
 
-    # A. same label, two values
+    # A. same label, two values, one unit
     seen = collections.defaultdict(list)
     for i, ln in enumerate(lines):
         for m in PAIR.finditer(ln):
             lab = label_key(m.group("label"))
             if lab:
-                seen[lab].append((norm(m.group("value")), i, ln))
+                seen[lab].append((norm(m.group("value")), unit_of(ln, m), i, ln))
     for lab, obs in sorted(seen.items()):
-        vals = {v for v, _, _ in obs}
-        if len(vals) > 1:
-            hits.append(("A", f"label {lab!r} carries {sorted(vals)}"))
-            for v, i, ln in obs:
-                hits.append((" ", f"    line {i+1}: {ln[:150]}"))
+        clash = set()
+        for a in range(len(obs)):
+            for b in range(a + 1, len(obs)):
+                if obs[a][0] != obs[b][0] and comparable(obs[a][1], obs[b][1]):
+                    clash.update((a, b))
+        if clash:
+            vals = sorted({obs[k][0] for k in clash})
+            hits.append(("A", f"label {lab!r} carries {vals} in one unit"))
+            for k in sorted(clash):
+                v, u, i, ln = obs[k]
+                hits.append((" ", f"    line {i+1}{' (' + u + ')' if u else ''}: {ln[:150]}"))
 
     # B and C work on sentences, so a total and its parts are judged together
     # and a date is attributed to the claim it sits in.
