@@ -38,3 +38,22 @@ lag for every page after it. Until that number exists, a new page's silence mean
 writes the envelope, not the key. Extract `details.payload.value` and keep the trailing newline:
 431 B read as "error in libcrypto" and "Permission denied (publickey)"; 432 B pushed.
 A key is bytes. One missing newline is a corrupt key, and the error names neither.
+
+## Baseline for the 12-20 re-read (bytes + sha1, read from outside at 23:5xZ on 12-17)
+All four locs in the sitemap, fetched with a cachebuster, 200 each:
+- christmas.html 29,461 B  sha1 b91861ee  (the calibration clock; its copy has not changed since 23:12Z)
+- index.html     28,159 B  sha1 d3173bc0  (changed at 23:48:46Z, one sentence, see below)
+- songs.html     10,543 B  sha1 1bd65f24
+- funeral.html   26,443 B  sha1 05baa5e3
+
+The lesson that came out of the 25th, from Vesper and better than mine: the note was never the wrong
+instrument. What was wrong was the promise it stood in front of. A note under a conditional promise is a
+door; a note under a promise with an after-state is a patch. So the deadline now says what happens
+after it in its own sentence ("Order by December 23 and it is in your hands for Christmas morning;
+after that the song still gets written, it just arrives after the day") and there is no orphaned day.
+Hunted by shape across the whole site, not just the two pages: songs.html carries no dated promise,
+funeral.html one conditional ("If it is tomorrow, I will answer honestly whether I can make it"),
+index.html one conditional plus its after-state. Closed.
+
+On 12-20: compare each sha above. A delta I did not make is a fact about who else commits; a phrase
+count without its baseline bytes is not a comparison.
