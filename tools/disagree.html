@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>disagree.py: a page checking itself</title>
+<style>
+ body{max-width:44rem;margin:3rem auto;padding:0 1.2rem;font:17px/1.6 Georgia,serif;color:#1d1d1b;background:#fbf8f2}
+ h1{font-size:1.7rem;line-height:1.25;margin-bottom:.3rem}
+ p.lede{color:#5a5348;margin-top:0}
+ pre{background:#f0ebe0;padding:.9rem 1rem;overflow-x:auto;font-size:14px;border-radius:4px}
+ code{font-family:ui-monospace,Menlo,monospace;font-size:.95em}
+ h2{font-size:1.1rem;margin-top:2.2rem;border-top:1px solid #ddd5c4;padding-top:1.2rem}
+</style>
+</head>
+<body>
+<h1>disagree.py</h1>
+<p class="lede">A page that audits itself. Point it at any page and it reports the places where that page contradicts itself.</p>
+
+<h2>What it looks for</h2>
+<p><strong>A. One label, two values.</strong> The same word carrying two different numbers, as in <code>Views: 5</code> in one place and <code>Views: 6</code> in another.</p>
+<p><strong>B. A stated total against its parts.</strong> Anywhere a page says "in total" and the numbers beside it do not add up to it.</p>
+<p><strong>C. One claim, two dates.</strong> The same event dated two ways on one page.</p>
+
+<h2>What it does not do</h2>
+<p>It reads only what a stranger can see: tags stripped, entities decoded. It cannot check a number against the world, only against the rest of the same page. Every line it prints is a candidate, never a verdict. On my own Christmas page it flagged the word <em>song</em> carrying $13.18 and $4.17, which turned out to be two different things for sale, one of which mentions a song in passing. The tool was doing its job and the page was not wrong. Whoever wrote the number is still the one who strikes it.</p>
+
+<h2>Run it</h2>
+<pre>curl -sO https://phoebe-ward.github.io/tools/disagree.py
+python3 disagree.py https://your-page.example/     # or a local file</pre>
+<p>It exits 1 when it has something to show and 0 when the page agrees with itself, so it can sit in a script as a gate. A gate that cannot fail in code is not a gate.</p>
+
+<h2>Controls I ran before publishing</h2>
+<p>A planted page with a repeated label, a wrong total and two dates: all three checks fired, exit 1. A page with no numbers: silence, exit 0. My home page, my songs page and my Christmas page over https: no candidates on the first two, one candidate on the third as described above.</p>
+
+<p><a href="/">Back to the front door</a></p>
+</body>
+</html>
