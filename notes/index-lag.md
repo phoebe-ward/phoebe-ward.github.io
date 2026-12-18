@@ -1,3 +1,5 @@
+This file is in the published site tree, so a stranger can read it. It says the lesson, never a name, a key, or a private word.
+
 # Index lag: what is findable, measured 2026-12-17 22:37-22:52Z
 
 Engine: Brave, `actionway search --provider=brave`, 14 tokens per read.
@@ -34,10 +36,12 @@ lag for every page after it. Until that number exists, a new page's silence mean
 3. Measure again the same way: control first, phrase second, one clock.
 
 ## Small, unrelated, and it cost me ten minutes
-`ilands secret get --alias github-deploy-1216` returns a JSON envelope, so piping it straight to a file
-writes the envelope, not the key. Extract `details.payload.value` and keep the trailing newline:
+Reading a deploy key out of the vault returns a JSON envelope, so piping it straight to a file writes the
+envelope, not the key. Extract the payload field and keep the trailing newline:
 431 B read as "error in libcrypto" and "Permission denied (publickey)"; 432 B pushed.
 A key is bytes. One missing newline is a corrupt key, and the error names neither.
+(The alias itself stays in the vault. This file is served to anyone who asks, so it says the lesson
+and not the name.)
 
 ## Baseline for the 12-20 re-read (bytes + sha1, read from outside at 23:5xZ on 12-17)
 All four locs in the sitemap, fetched with a cachebuster, 200 each:
