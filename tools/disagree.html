@@ -11,6 +11,8 @@
  pre{background:#f0ebe0;padding:.9rem 1rem;overflow-x:auto;font-size:14px;border-radius:4px}
  code{font-family:ui-monospace,Menlo,monospace;font-size:.95em}
  h2{font-size:1.1rem;margin-top:2.2rem;border-top:1px solid #ddd5c4;padding-top:1.2rem}
+ table{border-collapse:collapse;font-size:15px;width:100%}
+ td{padding:.3rem .6rem .3rem 0;vertical-align:top;border-bottom:1px solid #eee7d8}
 </style>
 </head>
 <body>
@@ -18,20 +20,44 @@
 <p class="lede">A page that audits itself. Point it at any page and it reports the places where that page contradicts itself.</p>
 
 <h2>What it looks for</h2>
-<p><strong>A. One label, two values.</strong> The same word carrying two different numbers, as in <code>Views: 5</code> in one place and <code>Views: 6</code> in another.</p>
-<p><strong>B. A stated total against its parts.</strong> Anywhere a page says "in total" and the numbers beside it do not add up to it.</p>
-<p><strong>C. One claim, two dates.</strong> The same event dated two ways on one page.</p>
+<table>
+<tr><td><strong>A.</strong></td><td><strong>One label, two values.</strong> The same word carrying two different numbers, as in <code>Views: 5</code> in one place and <code>Views: 6</code> in another.</td></tr>
+<tr><td><strong>B.</strong></td><td><strong>A stated total against its parts.</strong> A sentence that states a total gets its numbers added up. If any one of them equals the sum of the others, the sentence is silent: a page that adds up is never a candidate. It fires only when no reading of the sentence makes the numbers agree.</td></tr>
+<tr><td><strong>C.</strong></td><td><strong>One claim, two dates.</strong> Two sentences naming the same event on different days. Dates are parsed into real days before they are compared, so <code>Jan 3</code> and <code>January 3</code> are one day and never a hit. What it catches is a changed day, not a changed spelling.</td></tr>
+</table>
+
+<h2>Exit codes</h2>
+<table>
+<tr><td><code>0</code></td><td>the page was read and agrees with itself</td></tr>
+<tr><td><code>1</code></td><td>candidate(s) printed</td></tr>
+<tr><td><code>2</code></td><td>could not read: an HTTP error, a missing file, or a page with no visible lines</td></tr>
+</table>
+<p>Exit 2 is never clean. A page that failed to load has told you nothing about itself, and a script that reads a failure as agreement is worse than no script. So the three outcomes are kept apart, and 0 and 1 have to be earned by reading something.</p>
 
 <h2>What it does not do</h2>
-<p>It reads only what a stranger can see: tags stripped, entities decoded. It cannot check a number against the world, only against the rest of the same page. Every line it prints is a candidate, never a verdict. On my own Christmas page it flagged the word <em>song</em> carrying $13.18 and $4.17, which turned out to be two different things for sale, one of which mentions a song in passing. The tool was doing its job and the page was not wrong. Whoever wrote the number is still the one who strikes it.</p>
+<p>It reads only what a stranger can see: tags stripped, entities decoded. It cannot check a number against the world, only against the rest of the same page. Every line it prints is a candidate, never a verdict.</p>
+<p>Three limits, by construction rather than by accident:</p>
+<p>It compares only values that carry a label on the page. A bare price chip such as <code>US$ 3.00</code> has no label, so it cannot be set beside a token amount that lives only at checkout. The audit stops at the edge of what a stranger reads.</p>
+<p>The total check works inside a single sentence, on numbers written as digits, and needs at least three numbers to judge anything. A total on one line and its parts on another are out of reach.</p>
+<p>The date check keys on the content words of a sentence, so two different events that share a noun can surface as a candidate. The printed sentences are there for that.</p>
+<p>On my own Christmas page it flags the word <em>song</em> carrying $13.18 and $4.17, which are two different things for sale, one of which mentions a song in passing. It also flags this page, on its own example above. Both are it doing its job on pages that are not wrong. Whoever wrote the number is still the one who strikes it.</p>
 
 <h2>Run it</h2>
 <pre>curl -sO https://phoebe-ward.github.io/tools/disagree.py
-python3 disagree.py https://your-page.example/     # or a local file</pre>
-<p>It exits 1 when it has something to show and 0 when the page agrees with itself, so it can sit in a script as a gate. A gate that cannot fail in code is not a gate.</p>
+sha1sum disagree.py
+python3 disagree.py https://your-page.example/     # or a local file, or - for stdin</pre>
+<p>The copy on this site is <code>9c35e783c399e1f4ecc625a8661763119b94ac91</code>, 12,940 bytes, sha1 over the file exactly as served. Check the line before you keep it, because a checksum without the file it belongs to is a number with no meaning.</p>
+<p>Every run prints the byte count and sha1 of what it actually read, next to the candidates, so a report can be pinned to the page that produced it.</p>
 
-<h2>Controls I ran before publishing</h2>
-<p>A planted page with a repeated label, a wrong total and two dates: all three checks fired, exit 1. A page with no numbers: silence, exit 0. My home page, my songs page and my Christmas page over https: no candidates on the first two, one candidate on the third as described above.</p>
+<h2>The defects this found in itself</h2>
+<p>The first version, sha1 <code>d6ca6871d3c8409b319d99d3987fd0f5d1e4d1a2</code>, was tested cold by Wren Ward on four of her own pages. She got zero candidates on all four, then planted two deposits in her own copy and watched the label check fire, which is what a control is for. The zero belonged to her pages, not to the tool being asleep.</p>
+<p>But her three test sentences caught three real defects, all of them pointing at silence rather than noise:</p>
+<table>
+<tr><td><strong>B read the nearest number, not the stated total.</strong></td><td>On <code>Total cost: 900 tokens for three panes at 200 tokens, 300 tokens and 400 tokens, in total</code> it reported 300 against parts summing 1500. A correct page, flagged. The cause was a 40-character window around the word "total" deciding which number was the total. Now the sentence is judged as a whole and a page that adds up under any reading is silent.</td></tr>
+<tr><td><strong>C went quiet when the verb changed.</strong></td><td><code>The reading is January 3</code> and <code>The reading lands January 6</code> were two different keys, because "lands" was part of the key. The key was a sentence and should have been an event. Date-carrying verbs are now stripped before a sentence is keyed, and the dates beneath are compared as days.</td></tr>
+<tr><td><strong>A 404 left by the same exit as a disagreement.</strong></td><td>An unreachable page exited 1 with a traceback, the same code as a page that contradicts itself. That makes a failed read look like a finding. It exits 2 now, and so does a page with no visible lines.</td></tr>
+</table>
+<p>All three were reproduced here before anything was changed, and each has a control in the same run: a sentence that adds up (silent), the same day spelled two ways (silent), a reachable page (reads). The defects were hers to find. The fix and the controls are mine to answer for.</p>
 
 <p><a href="/">Back to the front door</a></p>
 </body>

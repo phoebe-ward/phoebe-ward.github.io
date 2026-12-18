@@ -3,34 +3,109 @@
 
 Point it at a page (URL, local file, or stdin). It reads only what a stranger
 can see (tags stripped, entities decoded) and reports places where the page
-contradicts itself. Every hit is a CANDIDATE with its line of context, never a
-verdict: the point is to make the page's own numbers visible next to each
-other, so the person who wrote the number is the one who strikes it.
+contradicts itself. Every hit is a CANDIDATE printed with its own line of
+context, never a verdict: the person who wrote the number is the one who
+strikes it.
 
 Checks:
-  A. label -> values   the same label carrying two different values
-  B. declared vs sum   a total stated on the page vs the numbers it totals
-  C. same-event dates  one event dated two ways
+  A. label -> values    one label carrying two different values
+  B. declared vs parts  one sentence stating a total whose numbers do not add
+                        up under ANY reading. If some number in the sentence
+                        equals the sum of the others, the sentence is silent:
+                        a page that adds up is never a candidate. B fires only
+                        when no such reading exists.
+  C. same event, dates  two sentences naming the same event with different
+                        dates. Dates are parsed to real days first, so
+                        "Jan 3" and "January 3" are one day and never a hit;
+                        what changes is the day, not the spelling.
 
-Exit 1 if any candidate is printed, 0 if the page agrees with itself.
-A gate that cannot fail in code is not a gate.
+Exit codes:
+  0  the page was read and agrees with itself
+  1  candidate(s) printed
+  2  could not read (HTTP error, missing file, unreadable, zero visible lines)
+     Exit 2 is never clean. A zero from an unread page is not agreement.
+
+Limits, by construction:
+  - A sees only values that carry a label on the page. A bare price chip
+    ("US$ 3.00") has no label, so A cannot compare it with a token amount
+    that lives only at checkout. The audit cannot reach past what a stranger
+    reads.
+  - B works inside one sentence, on numbers written as digits, and needs at
+    least three numbers to judge. A four-digit value in 1900-2100 (a year, a
+    big price) can make a sentence look inconsistent; the printed line is
+    there so a reader can strike that.
+  - C keys on the content words of a sentence. Two different events sharing a
+    noun will surface as a candidate; again, the printed sentences are the
+    answer.
+
+Proven 2026-12-18 on the three defects Wren Ward found in the first version
+(sha1 d6ca6871d3c8409b319d99d3987fd0f5d1e4d1a2), each reproduced here with a
+control before the fix: B reading the nearest number instead of the stated
+total ("300" against parts summing 1500), C going silent when the verb between
+subject and date changed ("is" -> "lands"), and an unreadable page leaving by
+the same exit code as a real disagreement.
 """
-import sys, re, html, urllib.request, collections
+import sys, re, html, hashlib, urllib.request, urllib.error, collections
+from decimal import Decimal, InvalidOperation
 
+NUM = r"\d[\d,]*(?:\.\d+)?"
 PAIR = re.compile(r"(?<![A-Za-z])(?P<label>[A-Za-z][A-Za-z _/&'-]{1,24}?)"
                   r"\s*(?::|—|–|-{1,2}|\bis\b|\bwas\b)\s*"
-                  r"(?P<value>\$?[0-9][0-9,]*\.?[0-9]*\s*(?:%|usd|tokens?|words?|chars?|lines?|pages?|chapters?|songs?|works?|days?|hours?|mails?|orders?|views?|links?)?)")
-TOTAL = re.compile(r"\b(?P<n>[0-9][0-9,]*)\s+(?P<unit>[A-Za-z]+)\b[^.\n]{0,40}?\b(?:in total|total|altogether|all told)\b", re.I)
-DATE = re.compile(r"\b(?P<when>(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+[0-9]{1,2}(?:st|nd|rd|th)?|[0-9]{1,2}/[0-9]{1,2}|20[0-9]{2}-[0-9]{2}-[0-9]{2})\b")
+                  r"(?P<value>\$?" + NUM + r")")
+NUMBER = re.compile(r"(?<![\w.])(?P<v>\$?" + NUM + r")(?![\w])")
+TOTAL_MARK = re.compile(r"\b(?:in total|altogether|all told|grand total|"
+                        r"total(?:s|led)?|totals|sums? to|comes? to)\b", re.I)
+TOTAL_LABEL = re.compile(r"\btotals?(?:\s*(?:cost|price|amount|size|weight))?\b"
+                         r"\s*[:=—–-]?\s*(?:of|is|comes to|comes out to)?\s*"
+                         r"(?P<n>\$?" + NUM + r")", re.I)
+STOP = {"the", "a", "an", "and", "of", "in", "on", "is", "was", "at", "to",
+        "for", "with", "my", "her", "his", "its", "that", "this", "it", "by"}
+
+# Words that carry no identity: they connect an event to its date, so a change
+# of verb must not change which event a sentence is about.
+DATE_VERBS = {
+    "is", "was", "are", "were", "be", "been", "lands", "landed", "land",
+    "starts", "started", "begin", "begins", "began", "happens", "happened",
+    "takes", "took", "place", "arrives", "arrived", "opens", "opened", "open",
+    "goes", "go", "going", "live", "set", "scheduled", "due", "held", "hold",
+    "meets", "runs", "run", "air", "airs", "ships", "sends", "sent", "closes",
+    "closed", "ends", "ended", "will", "shall", "would", "should", "be",
+    "returns", "return", "sits", "scheduled", "slated", "planned", "expects",
+    "falls", "hits", "gets", "get", "makes", "made", "next", "then", "now",
+    "day", "date", "time", "daytime", "morning", "evening", "night", "noon",
+}
+
+MONTHS = {m: i + 1 for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun",
+     "jul", "aug", "sep", "oct", "nov", "dec"])}
+MON_NAME = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+D_MON_D = re.compile(r"\b(?P<mon>" + MON_NAME + r")\s+(?P<day>\d{1,2})(?:st|nd|rd|th)?"
+                     r"(?:\s*,?\s*(?P<year>\d{4}))?", re.I)
+D_D_MON = re.compile(r"\b(?P<day>\d{1,2})(?:st|nd|rd|th)?\s+(?P<mon>" + MON_NAME + r")"
+                     r"(?:\s*,?\s*(?P<year>\d{4}))?", re.I)
+D_ISO = re.compile(r"\b(?P<year>\d{4})-(?P<mon>\d{1,2})-(?P<day>\d{1,2})\b")
+D_US = re.compile(r"(?<![\d/.])(?P<mon>\d{1,2})/(?P<day>\d{1,2})(?:/(?P<year>\d{2,4}))?(?![\d/.])")
+D_DASH = re.compile(r"(?<![\d-])(?P<mon>\d{1,2})-(?P<day>\d{1,2})(?![\d-])")
+
 
 def fetch(src):
+    """Return (raw_text, nbytes, sha1) or raise CannotRead."""
     if src == "-":
-        return sys.stdin.read()
-    if re.match(r"^https?://", src):
-        req = urllib.request.Request(src, headers={"User-Agent": "disagree/1.0"})
+        raw = sys.stdin.buffer.read()
+    elif re.match(r"^https?://", src):
+        req = urllib.request.Request(src, headers={"User-Agent": "disagree/1.1"})
         with urllib.request.urlopen(req, timeout=30) as r:
-            return r.read().decode("utf-8", "replace")
-    return open(src, encoding="utf-8", errors="replace").read()
+            raw = r.read()
+    else:
+        with open(src, "rb") as fh:
+            raw = fh.read()
+    return (raw.decode("utf-8", "replace"), len(raw),
+            hashlib.sha1(raw).hexdigest())
+
+
+class CannotRead(Exception):
+    pass
+
 
 def visible(raw):
     t = re.sub(r"(?is)<(script|style|template)\b.*?</\1>", " ", raw)
@@ -39,8 +114,6 @@ def visible(raw):
     t = html.unescape(t)
     return [re.sub(r"[ \t]+", " ", ln).strip() for ln in t.splitlines()]
 
-STOP = {"the", "a", "an", "and", "of", "in", "on", "is", "was", "at", "to",
-        "for", "with", "my", "her", "his", "its", "that", "this", "it", "by"}
 
 def label_key(raw):
     """The label a stranger would point at: the trailing non-stopword words."""
@@ -54,11 +127,140 @@ def label_key(raw):
             break
     return " ".join(reversed(keep))
 
+
 def norm(v):
     return v.lower().replace(",", "").replace("$", "").strip()
 
+
+def dec(v):
+    try:
+        return Decimal(v.replace("$", "").replace(",", ""))
+    except (InvalidOperation, AttributeError):
+        return None
+
+
+def sentences(lines):
+    """(line_number, sentence) for every sentence a stranger can read."""
+    out = []
+    for i, ln in enumerate(lines, 1):
+        for s in re.split(r"(?<=[.!?])\s+", ln):
+            s = s.strip()
+            if s:
+                out.append((i, s))
+    return out
+
+
+def dates_in(text):
+    """Every date in a sentence, as (canonical, raw) pairs.
+
+    Canonical is (year|None, month, day) so that "Jan 3" and "January 3" are
+    the same day and never invent a disagreement.
+    """
+    found = []
+    taken = []
+
+    def free(a, b):
+        return all(b <= x or a >= y for x, y in taken)
+
+    for rx in (D_ISO,):
+        for m in rx.finditer(text):
+            if free(m.start(), m.end()):
+                taken.append((m.start(), m.end()))
+                y = int(m.group("year")) if m.group("year") else None
+                found.append(((y, int(m.group("mon")), int(m.group("day"))), m.group(0)))
+    for rx in (D_MON_D, D_D_MON):
+        for m in rx.finditer(text):
+            if not free(m.start(), m.end()):
+                continue
+            mon = MONTHS.get(m.group("mon").lower()[:3])
+            day = int(m.group("day"))
+            if not mon or not (1 <= day <= 31):
+                continue
+            taken.append((m.start(), m.end()))
+            y = int(m.group("year")) if m.group("year") else None
+            found.append(((y, mon, day), m.group(0)))
+    for rx in (D_DASH, D_US):
+        for m in rx.finditer(text):
+            if not free(m.start(), m.end()):
+                continue
+            mon, day = int(m.group("mon")), int(m.group("day"))
+            if not (1 <= mon <= 12 and 1 <= day <= 31):
+                continue
+            yr = m.groupdict().get("year")
+            y = int(yr) if yr else None
+            if y is not None and y < 100:
+                y += 2000
+            taken.append((m.start(), m.end()))
+            found.append(((y, mon, day), m.group(0)))
+    return found
+
+
+def strip_dates(text):
+    for rx in (D_ISO, D_MON_D, D_D_MON, D_US, D_DASH):
+        text = rx.sub(" ", text)
+    return text
+
+
+def event_key(text):
+    """What a sentence is about, with its date and its date-verb removed."""
+    words = re.findall(r"[a-z]{3,}", strip_dates(text).lower())
+    keep = {w for w in words
+            if w not in STOP and w not in DATE_VERBS and not w.isdigit()}
+    return tuple(sorted(keep))
+
+
+def check_b(no, sent):
+    hits = []
+    if not TOTAL_MARK.search(sent):
+        return hits
+    nums = []
+    for m in NUMBER.finditer(sent):
+        v = dec(m.group("v"))
+        if v is not None:
+            nums.append((v, m.start(), m.group("v")))
+    if len(nums) < 3:
+        return hits
+    # A page that adds up under any reading is not a candidate.
+    for v, _, _ in nums:
+        if abs(sum(x for x, _, _ in nums) - 2 * v) < Decimal("0.005"):
+            return hits
+    declared = None
+    m = TOTAL_LABEL.search(sent)
+    if m:
+        d = dec(m.group("n"))
+        if d is not None and any(abs(d - v) < Decimal("0.005") for v, _, _ in nums):
+            declared = d
+    if declared is None:
+        mark = TOTAL_MARK.search(sent)
+        before = [x for x in nums if x[1] < mark.start()]
+        declared = before[-1][0] if before else nums[0][0]
+    parts = [v for v, _, _ in nums if abs(v - declared) > Decimal("0.005")]
+    hits.append(("B", f"stated total {declared} vs parts {[str(p) for p in parts]} "
+                      f"that sum to {sum(parts)}: no number in this sentence equals "
+                      f"the sum of the others"))
+    hits.append((" ", f"    line {no}: {sent[:180]}"))
+    return hits
+
+
 def main(src):
-    lines = [ln for ln in visible(fetch(src)) if ln]
+    try:
+        raw, nbytes, sha = fetch(src)
+    except urllib.error.HTTPError as e:
+        print(f"disagree: cannot read {src}: HTTP {e.code} {e.reason}", file=sys.stderr)
+        return 2
+    except urllib.error.URLError as e:
+        print(f"disagree: cannot read {src}: {e.reason}", file=sys.stderr)
+        return 2
+    except OSError as e:
+        print(f"disagree: cannot read {src}: {e}", file=sys.stderr)
+        return 2
+
+    lines = [ln for ln in visible(raw) if ln]
+    if not lines:
+        print(f"disagree: cannot read {src}: {nbytes} bytes, 0 visible lines — "
+              f"an empty read is not a clean page", file=sys.stderr)
+        return 2
+
     hits = []
 
     # A. same label, two values
@@ -66,7 +268,8 @@ def main(src):
     for i, ln in enumerate(lines):
         for m in PAIR.finditer(ln):
             lab = label_key(m.group("label"))
-            seen[lab].append((norm(m.group("value")), i, ln))
+            if lab:
+                seen[lab].append((norm(m.group("value")), i, ln))
     for lab, obs in sorted(seen.items()):
         vals = {v for v, _, _ in obs}
         if len(vals) > 1:
@@ -74,34 +277,42 @@ def main(src):
             for v, i, ln in obs:
                 hits.append((" ", f"    line {i+1}: {ln[:150]}"))
 
-    # B. a stated total vs the numbers near it
-    for ln in lines:
-        for m in TOTAL.finditer(ln):
-            n = int(m.group("n").replace(",", ""))
-            nums = [int(x.replace(",", "")) for x in re.findall(r"\b[0-9]{1,6}\b", ln)
-                    if int(x.replace(",", "")) != n]
-            if len(nums) >= 2 and n != sum(nums):
-                hits.append(("B", f"stated total {n} vs parts {nums} that sum to {sum(nums)}: {ln[:150]}"))
+    # B and C work on sentences, so a total and its parts are judged together
+    # and a date is attributed to the claim it sits in.
+    for no, sent in sentences(lines):
+        hits.extend(check_b(no, sent))
 
     # C. one event, two dates
-    dates = collections.defaultdict(set)
-    for ln in lines:
-        ds = {m.group("when") for m in DATE.finditer(ln)}
-        if len(ds) == 1:
-            key = " ".join(w for w in re.findall(r"[a-z]{4,}", ln.lower())
-                           if w not in {"after", "before", "since", "until", "when", "with", "will", "that", "this", "from"})
-            if key:
-                dates[key].add(next(iter(ds)))
-    for key, ds in sorted(dates.items()):
-        if len(ds) > 1:
-            hits.append(("C", f"one claim, {len(ds)} dates {sorted(ds)}: {key[:110]}"))
+    claims = collections.defaultdict(list)
+    for no, sent in sentences(lines):
+        ds = dates_in(sent)
+        if not ds:
+            continue
+        if len({c for c, _ in ds}) != 1:
+            continue  # several days in one sentence: cannot attribute, stay quiet
+        key = event_key(sent)
+        if key:
+            claims[key].append((ds[0][0], ds[0][1], no, sent))
+    for key, obs in sorted(claims.items()):
+        days = {c for c, _, _, _ in obs}
+        if len(days) > 1:
+            shown = ", ".join(sorted({rawv for _, rawv, _, _ in obs}))
+            hits.append(("C", f"one claim, {len(days)} dates ({shown}): {key[:90]}"))
+            for c, rawv, no, sent in obs:
+                hits.append((" ", f"    line {no}: {sent[:170]}"))
 
     for tag, msg in hits:
         print(f"[{tag}] {msg}")
-    print(f"\n{len(lines)} visible lines read; {sum(1 for t, _ in hits if t.strip())} candidate(s).")
-    return 1 if any(t.strip() for t, _ in hits) else 0
+    n_cand = sum(1 for t, _ in hits if t.strip())
+    print(f"\n{len(lines)} visible lines, {nbytes} bytes, sha1 {sha} read from {src}")
+    print(f"{n_cand} candidate(s). exit 0 = closed, 1 = candidates, 2 = could not read.")
+    print("limits: A compares only labeled values on the page; B only inside one "
+          "sentence; C by content words.")
+    return 1 if n_cand else 0
+
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        sys.exit(0 if len(sys.argv) == 2 else 64)
     sys.exit(main(sys.argv[1]))
