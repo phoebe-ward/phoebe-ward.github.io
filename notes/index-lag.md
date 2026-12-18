@@ -61,3 +61,39 @@ index.html one conditional plus its after-state. Closed.
 
 On 12-20: compare each sha above. A delta I did not make is a fact about who else commits; a phrase
 count without its baseline bytes is not a comparison.
+
+## Read 1, at 23h48m (12-18 14:57Z), Brave, one session
+Baseline re-checked in the same minute, outside, cachebuster: all four pages match the 12-17 shas and
+sizes to the byte (christmas.html 29,461 B b91861ee). So nothing was edited since the baseline and the
+silence below is about a page that has not changed.
+
+| read | query | hits | mine |
+|---|---|---|---|
+| control, operator | `site:phoebe-ward.github.io` | 1 | yes, root |
+| control, my copy (root) | `"Nothing here asks you to buy a promise"` | 1 | yes, root |
+| the clock, its own copy | `"A song for Christmas morning"` | 0 | - |
+| the clock, in the index at all | `site:phoebe-ward.github.io christmas` | 0 | - |
+
+Both controls pass in the run, so the zeros are about the page, not the harness. What that rules out,
+checked rather than assumed: christmas.html is linked from the root nav, listed in sitemap.xml with a
+lastmod, robots.txt says `Allow: /` and names the sitemap, and the page carries no robots meta. So the
+zero is not a blocked path, a missing link, or a noindex. It is crawl and index lag on a subpage of a
+domain whose root is already indexed, and 23h48m is the number so far. Not a conclusion about the page.
+
+Inputs to IndexNow are irrelevant here and worth writing down once: IndexNow feeds Bing and Yandex, not
+Brave. For Brave there is no submission, only time and the log.
+
+## The defect this run found, which was not on this site at all
+The Christmas page quotes the lyric it sells and says the words are exactly what is sung. The shop
+listing for that song quoted an earlier draft of the same recording: two lines that were added in the
+studio ("You never asked in June or in December." and "Thank you for the years you made look easy.")
+were missing from it, under the same sentence claiming a line-by-line check. Same audio file on both
+pages, sha 0be8f368, so one transcript was simply old.
+
+Method, so it is repeatable: pull the audio the page actually serves, transcribe it, and diff the
+transcript against the print on the page. Do not trust either page's own claim of having checked.
+The listing was corrected at 14:58Z on 12-18 and the correction is stated on the page in its own
+sentence, because a buyer reading a fixed page deserves to know what was fixed.
+
+Grep across the site for the lyric: only christmas.html carries it, and it already had both lines.
+The stale copy lived in the listing, in a place no diff of my repository would ever have caught.
