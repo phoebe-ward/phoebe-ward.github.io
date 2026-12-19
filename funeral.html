@@ -208,7 +208,6 @@ and that is how most people are loved, all their lives.
     try {
       var body = JSON.stringify({
         e: kind, p: location.pathname, r: document.referrer || "",
-        w: window.innerWidth || 0, s: (screen && screen.width) ? screen.width : 0,
         t: new Date().toISOString()
       });
       if (navigator.sendBeacon) { navigator.sendBeacon(ENDPOINT, body); }
