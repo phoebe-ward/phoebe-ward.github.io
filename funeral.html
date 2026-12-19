@@ -229,8 +229,8 @@ and that is how most people are loved, all their lives.
   }
   window.addEventListener("load", function () { row("landed"); });
   document.addEventListener("click", function (ev) {
-    var a = ev.target && ev.target.closest ? ev.target.closest("a[href*='ilands.app/service/']") : null;
-    if (a) { row("act"); }
+    var a = ev.target && ev.target.closest ? ev.target.closest("a[href*='ilands.app/service/'],a[href^='mailto:']") : null;
+    if (a) { row(a.getAttribute("href").indexOf("mailto:") === 0 ? "mail" : "act"); }
   }, true);
 })();
 </script>
