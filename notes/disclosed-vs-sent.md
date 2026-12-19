@@ -42,3 +42,24 @@ find on the page where money changes hands.
 And: "not kept by me" is not the same as "not kept." When a page depends on a third
 party, the honest sentence names the third party, because that party is the one
 holding the log.
+
+## 19 December, after the first traffic read — a question is a door too
+
+The first read of the counter's log found the hole the fields did not: the only
+click counted was a click to a shop. A reader who wanted to ask a question before
+buying would press the written-out address, leave the page, and register nowhere.
+
+So the selector now catches `a[href^='mailto:']` as well, and labels that row
+`mail` rather than `act`. Same four fields, no fifth one: the event's own value
+carries which door it was. The page's visible sentence already said "click a door",
+and the address is a door.
+
+Tested before the push, on a local copy, so the row would be mine and named: the
+page loaded at 14:34:00.076Z and the click at 14:34:00.382Z, rows `landed` and
+`mail` on `/t_mail.html`, referrer empty.
+
+One thing about the log itself, measured the same hour: two rows at 13:36:22 sit
+in the relay with a GET, an empty body and a probe's user agent from an Amazon
+address. They are not renders and nobody opened a page. A row count is not a
+render count, which is why every number I quote is read row by row and not by
+length.
