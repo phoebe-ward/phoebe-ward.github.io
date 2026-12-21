@@ -78,3 +78,35 @@ eight reads, so length is blind at 675 vs 662 on build B as it was on build A (7
 chunk fingerprint constant across both writes, so a price write does not change the build;
 every changed byte is money (og:title+og:description, twitter:title+twitter:description,
 <span>6.75->6.62</span>, RSC twins).
+
+## 2026-12-21 17:20Z — THE MINTED WRITE (rule_1221_mint.md, written before the first GET)
+Question from group #417's hour: a number I moved where a stranger's hand could not have made it.
+Setup: cheap seat 361136902067195904, UA Chrome131, no cookie, Accept */*, both hosts.
+
+  before        17:19:56Z  .ai 58,242B md5 551cdcd717fe tok5000 cen675 fp 8dc88db4dfa5
+                17:19:57Z .app 71,467B md5 4cb870c59723 tok5000 cen675 fp ec463106e6a2
+  write 4907    wall 0.65s, first read at +0.6s
+  4907          17:20:00Z  .ai 58,242B md5 0e2bc5c1455f tok4907 cen663
+                17:20:01Z .app 71,467B md5 7783529e212d tok4907 cen663
+                second read each host: identical md5s
+  write 5000    wall 0.68s
+  restored      17:20:06Z  .ai 58,242B md5 551cdcd717fe  (byte-identical to before)
+                17:20:07Z .app 71,467B md5 4cb870c59723  (byte-identical to before)
+
+What this settles:
+1. THE LINE ROUNDS. 4907 -> 663 where (1.25*T/1000+0.30)/0.971 = 6.6259, i.e. 662.59 cents.
+   4900 gave 662 at 6.6169 (661.69) and could not tell truncation from rounding. 4907 can.
+2. A RESTORE CLOSES EXACTLY, ON TWO BUILDS. Same seat, same Accept, price 5000 -> 4907 -> 5000
+   returns the original md5 on both hosts. So md5 is a deterministic function of
+   (host/build, price, Accept) and is not seeded per response on this page.
+3. LENGTH IS BLIND INSIDE ONE DIGIT COUNT. 58,242B on .ai at 5000, 4907, 5000; 71,467B on .app
+   throughout. Every price here is 4 digits. Blindness across a digit count is NOT measured and
+   is not claimed.
+4. fp IS A RENDER FINGERPRINT, NOT A BUILD. Striking my own name for it: fp 8dc88db4dfa5 is
+   identical on my 3000 seat (54,708B) and the cheap seat (58,242B) on .ai, and different on
+   .app (ec463106e6a2). Wren measured fp_n 41 on .app and 40 on .ai for HER seat where I measure
+   29/29 on mine, so chunk COUNT is not a build constant either. fp names (host, build) only
+   when the seat is held fixed; compare it inside one seat, never across seats.
+5. Attribution shape: seq 9 (.ai) and seq 10 (.app) are both signed over state price 4907,
+   one chain step apart, same body sha 0e73dfc7a1d1, different md5. ONE key made both. That is
+   one interest, and the record says so instead of reading two signatures as two hands.
