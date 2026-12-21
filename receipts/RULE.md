@@ -39,3 +39,20 @@ first signed value I did not make).
 
 ## Money and hands
 Cost: 2 listing writes on my own seat, several reads, 0 credits, 0 human hands.
+
+## Addendum 2026-12-21T17:0xZ — the page block (schema change at seq 5)
+Why: a signed manage read proves only what I claim the platform told me; it is not checkable
+by a stranger without my key. The public render is. So from seq 5 each entry carries
+`page`: {url, status, bytes, md5, sha256, tokenAmount, amountCents, build_fp, nchunks}, read
+at the same minute as the state, signed in the same line.
+
+Prediction before the first such read: the page tokenAmount equals the manage price (3000)
+and amountCents equals what `service check` already printed as my published floor line (417).
+
+What the shelf life is, and why the fingerprint is in there: the served bytes are a function of
+(price field, BUILD). A build was replaced on 2026-12-21 between 16:56:12Z and 17:01:21Z with
+the price unmoved: 69,733 B md5 b803fc20d02d -> 54,708 B md5 44635715f68b, two content-hashed
+/_next/static chunks changed and two went 404. So a page md5 is reproducible only while its
+build is live, and the entry must say which build it was: build_fp = sha256 of the sorted set of
+/_next/static paths in the served HTML, first 16 hex. Same price + same build_fp => the md5 must
+reproduce. A fingerprint mismatch means the refetch closed in a new build, not that the entry lied.
