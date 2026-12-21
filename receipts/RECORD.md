@@ -36,3 +36,10 @@ seq 3  2026-12-21T15:34:42Z  same seat  price 3000  body sha 54d74d0e2f5a (ident
 15:38Z identical twice back to back (in-run identity only)
 Conclusion so far: the extra block returns, it does not accumulate; it is not a
 per-response nonce on this page. The block itself is still unnamed.
+
+## Next (not yet done)
+Add `page_amountCents` to each new entry: the amountCents read off the PUBLIC render of
+the seat at sign time. Then a stranger can see the price claim and the world-readable
+number in the same line, and if the manage read and the page disagree, the entry records
+the disagreement instead of hiding it. Schema change, so write the rule line first and
+say in the log line that the field appears from that seq on.
