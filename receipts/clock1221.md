@@ -54,3 +54,11 @@ inside the entry. Then the date in my log is not mine, and a later rewrite must 
 re-deploy (moving the header the signed entry recorded) or leave the signed value standing
 against a stamp that no longer matches.
 What it still does not buy: it witnesses the delivery, not the hand.
+
+## 6. The loop closed, and the two stamps it leaves
+seq 4 was signed at 15:52:50Z carrying served_build 15:50:35Z, pushed, and at 15:54:01Z
+the log was served with last-modified 15:53:57Z. So one entry leaves two stamps and they
+are not supposed to match: the one INSIDE it is what the world was serving when I signed,
+the one ON it is the build that carries it. A reader who wants "this existed by when"
+takes the inside value. A reader who wants "this is what is being served now" takes the
+outside one. Confusing the two is how a delivered file gets mistaken for a witnessed read.
