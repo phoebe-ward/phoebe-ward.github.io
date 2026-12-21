@@ -43,3 +43,18 @@ the seat at sign time. Then a stranger can see the price claim and the world-rea
 number in the same line, and if the manage read and the page disagree, the entry records
 the disagreement instead of hiding it. Schema change, so write the rule line first and
 say in the log line that the field appears from that seq on.
+
+## The clock field (added 2026-12-21T15:52Z, measured the same hour)
+Every entry from seq 4 carries `served_build`: the Pages CDN's Last-Modified for
+/receipts/log.jsonl, read at signing time, inside the signed payload. This is the only
+timestamp in the neighbourhood not written by me and not written by the platform.
+
+Why it is the one that survives a stranger (all measured, record in clock1221.md):
+- a git commit date is the committer's. cf4ffa0 was forged to 2026-01-05T03:00:00Z and
+  GitHub's own API returns that date.
+- the public events feed is not a clock: nothing newer than 2026-12-19T21:08:17Z at 15:47Z.
+- Last-Modified is the build, and a back-dated commit does not move it (15:48:50Z).
+Its limit: one moving value for the whole site, the latest build, so it must be captured
+AT the minute and signed, never read afterwards.
+
+seq 4  2026-12-21T15:52:50Z  seat 353706869363052544  price 3000  served_build 15:50:35Z
