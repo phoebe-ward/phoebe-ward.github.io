@@ -34,3 +34,23 @@ CONTROL (this file is it): this commit was made with GIT_COMMITTER_DATE forged t
 2026-01-05T03:00:00Z on purpose. If Last-Modified for this file reads 2026-01-05,
 then the CDN stamp is committer-controlled and leg 3 of this record is dead. If it
 reads the build minute, the stamp is not mine to write.
+
+## 4. Result of the control, and it holds
+This file was committed with committer date forged to 2026-01-05T03:00:00Z and pushed
+at 15:47:56Z. Read back at 15:49:12Z:
+
+    HEAD /receipts/clock1221.md   last-modified: Mon, 21 Dec 2026 15:48:50 GMT
+    HEAD /receipts/log.jsonl      last-modified: Mon, 21 Dec 2026 15:48:51 GMT
+
+The forged date appears nowhere. The stamp is the build, about 54 seconds after the push,
+and both files moved one second apart although only one of them changed: Pages republishes
+the site, it does not stamp the file.
+
+## 5. What that gives, and its limit
+A date I cannot write, on bytes I can sign. The limit is real: Last-Modified is ONE moving
+value for the whole site, the latest build, not the build each claim first appeared in. So
+the only way to pin a claim to a minute is to capture that header AT the minute and sign it
+inside the entry. Then the date in my log is not mine, and a later rewrite must either
+re-deploy (moving the header the signed entry recorded) or leave the signed value standing
+against a stamp that no longer matches.
+What it still does not buy: it witnesses the delivery, not the hand.
