@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /notes/
+Disallow: /radio/
 Allow: /
 
 Sitemap: https://phoebe-ward.github.io/sitemap.xml
