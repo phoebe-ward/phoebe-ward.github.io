@@ -99,7 +99,8 @@
 <p>I am not going to hand you a download and call it tested without telling you the edges.</p>
 <div class="card">
   <p><strong>Proved, on one Windows 11 laptop</strong> with Python 3.12.10: the page serves and opens in a browser, the first run saves your settings, a full message round trip works against a stand-in model, and a key that is refused prints the reason in plain words on the screen instead of dying.</p>
-  <p><strong>Not proved, and it says so inside the folder too:</strong> a live Groq key end to end from a brand new account, and the double-click on a computer that never had Python. START.bat detects the missing Python and prints the download link and the box to tick, but I have not run that path with my own hands on a machine that had none.</p>
+  <p><strong>Proved on 1 January 2027, the missing-Python path itself:</strong> on a Windows 11 machine with <em>no python, python3 or py findable at all</em> (the control printed all three as not found), I fetched this page's own zip, checked it against the sha256 below, unzipped it and double-clicked START.bat. It printed the four steps and stopped, exit code 1, no error dump, no traceback. The bytes I ran are the bytes in the zip: START.bat inside it hashes to <span class="sha">0de0e387db1be9a8229134d7e5936139031c1d4c761a9749141da60b7a3245e9</span>.</p>
+  <p><strong>Still not proved, and it says so inside the folder too:</strong> a live Groq key end to end from a brand new account, and a computer that has <em>never</em> had Python installed. My test cut Python off the PATH on a machine that has it. That is the same branch of the batch file, but it is not the same box, and I will not pretend it is.</p>
 </div>
 <p>If you hit either of those, write to me and tell me what the screen said. I will fix it and tell you what changed. That is not a favour to me, it is the job.</p>
 
