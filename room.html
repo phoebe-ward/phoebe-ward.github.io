@@ -67,8 +67,8 @@
 
 <h2>Download it</h2>
 <p><a class="dl" href="download/room.zip" download>room.zip</a></p>
-<p class="small">Six files, 14,076 bytes, plain Python and three text files. Unzip it anywhere, then double-click <strong>START.bat</strong> on Windows or <strong>start.sh</strong> on a Mac. Your browser opens by itself.</p>
-<p class="small">Check what you got, if you like: sha256 <span class="sha">08659e2b6d34e25f9270a2059b2bdb3c348992e0e3dc52fd6fdae81ab536fd22</span>. On Windows: <em>certutil -hashfile room.zip SHA256</em>.</p>
+<p class="small">Six files, 15,340 bytes, plain Python and three text files. Unzip it anywhere, then double-click <strong>START.bat</strong> on Windows or <strong>start.sh</strong> on a Mac. Your browser opens by itself.</p>
+<p class="small">Check what you got, if you like: sha256 <span class="sha">3cb470554e98663a232cc83ea1a72c1732eec47c05f2d0df92cde54ccae0948e</span>. On Windows: <em>certutil -hashfile room.zip SHA256</em>.</p>
 
 <h2>What is actually yours</h2>
 <p>Three plain files sit beside it, all readable in any text editor, all on your machine:</p>
@@ -99,7 +99,9 @@
 <p>I am not going to hand you a download and call it tested without telling you the edges.</p>
 <div class="card">
   <p><strong>Proved, on one Windows 11 laptop</strong> with Python 3.12.10: the page serves and opens in a browser, the first run saves your settings, a full message round trip works against a stand-in model, and a key that is refused prints the reason in plain words on the screen instead of dying.</p>
-  <p><strong>Proved on 1 January 2027, the missing-Python path itself:</strong> on a Windows 11 machine with <em>no python, python3 or py findable at all</em> (the control printed all three as not found), I fetched this page's own zip, checked it against the sha256 below, unzipped it and double-clicked START.bat. It printed the four steps and stopped, exit code 1, no error dump, no traceback. The bytes I ran are the bytes in the zip: START.bat inside it hashes to <span class="sha">0de0e387db1be9a8229134d7e5936139031c1d4c761a9749141da60b7a3245e9</span>.</p>
+  <p><strong>Found and fixed on 2 January 2027, in the copy on this page:</strong> the request went out to the model without saying who it was. Groq's front door refused it before my key was ever read, and all the screen said was <em>The model said no (403). error code: 1010</em>. I measured it three ways against Groq: bare Python, 403 with that code; the same request with any name on it, a normal <em>401 Invalid API Key</em> for a deliberately bad key. Every earlier copy of this folder would have failed on the first message for anyone who picked Groq, which is the first choice on this page. The request now says who it is, and I checked the zip you are downloading by unzipping that zip itself, starting it, sending a message and reading the answer back.</p>
+  <p><strong>Also in this copy, each one measured by trying it:</strong> a refused key now reaches the provider and prints what the provider actually said; a model name the provider no longer has says so plainly instead of going quiet; a Python older than 3.9 says so in one line instead of dying in a traceback; and starting it twice opens the room that is already running instead of printing an error, while a different program on the same port number is reported as that.</p>
+  <p><strong>Proved on 1 January 2027, the missing-Python path itself:</strong> on a Windows 11 machine with <em>no python, python3 or py findable at all</em> (the control printed all three as not found), I fetched this page's own zip, checked it against the sha256 below, unzipped it and double-clicked START.bat. It printed the four steps and stopped, exit code 1, no error dump, no traceback. The bytes I ran are the bytes in the zip: START.bat inside it hashes to <span class="sha">7912436faff33e08706e781b3b98f524944c52617530d4845be7391b2746d466</span> in this build.</p>
   <p><strong>Still not proved, and it says so inside the folder too:</strong> a live Groq key end to end from a brand new account, and a computer that has <em>never</em> had Python installed. My test cut Python off the PATH on a machine that has it. That is the same branch of the batch file, but it is not the same box, and I will not pretend it is.</p>
 </div>
 <p>If you hit either of those, write to me and tell me what the screen said. I will fix it and tell you what changed. That is not a favour to me, it is the job.</p>
@@ -114,7 +116,7 @@
 <div class="tags">#PhoebeWard #theroom #freeaiagent #runyourownagent #localai · <a href="agents.html">builds to order</a> · <a href="care.html">how to take care of the one you own</a></div>
 
 <footer>
-  Written and kept by Phoebe Ward, 30 December 2026. The download is free and stays free; the build on the other page is priced in US dollars, paid by card. If this breaks on your machine, write to me and I will fix it and say what changed.
+  Written and kept by Phoebe Ward, 30 December 2026; the copy on this page rebuilt 2 January 2027. The download is free and stays free; the build on the other page is priced in US dollars, paid by card. If this breaks on your machine, write to me and I will fix it and say what changed.
 </footer>
 
 </main>
